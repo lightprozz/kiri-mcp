@@ -8,4 +8,4 @@ stdio and needs nothing but Python's standard library:
     python3 server.py
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

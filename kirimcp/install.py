@@ -87,7 +87,7 @@ def upgrade(dry_run=False):
     # 9.9.9" must not be able to forge the version or claim an install
     # that did not happen. The shapes below are anchored to the whole
     # line, which the notes cannot be.
-    available = re.search(r"^Kiri ([0-9][^\s]*) is available \(this is [0-9][^\s]*\):", stdout, re.M)
+    available = re.search(r"^Kiri ([0-9][^\s]*) is available \(this is [0-9][^\s]*\)(?::|\s*$)", stdout, re.M)
     updated = re.search(r"^updated to Kiri ([0-9][^\s,]*), and the engine runs it\s*$", stdout, re.M)
     up_to_date = re.search(r"^Kiri ([0-9][^\s]*) is up to date\s*$", stdout, re.M)
 

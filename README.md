@@ -126,7 +126,8 @@ packages instead of `Kiri.app`:
   systems get the `.rpm` (`x86_64`/`aarch64`) through `dnf`, `yum` or `zypper`.
 - **Flavour:** an installed `kiri` or `kiri-lite` is kept. A fresh install
   picks `kiri`, or `kiri-lite` (the engine alone) when the system's glibc
-  is older than the full package needs (`kiri` 0.2.2 needs glibc 2.39).
+  is older than the full package needs (read from the package's own
+  dependencies: `kiri` 0.2.2 needed glibc 2.39, 0.3.0 needs 2.34).
 - **Checks:** the package's SHA-256 must match `SHA256SUMS-linux` *and* the
   GitHub release's `SHA256SUMS`, and the package's own name, version and
   architecture must match. Linux packages carry no signature, so the two
