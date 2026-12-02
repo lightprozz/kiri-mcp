@@ -340,6 +340,12 @@ class TestUpgrade(unittest.TestCase):
         self.assertFalse(result["changed"], "a dry run changes nothing")
         self.assertEqual(result["target_version"], "0.3.0")
 
+    def test_a_newer_version_without_notes_is_reported(self):
+        self.write_fake("Kiri 0.3.0 is available (this is 0.2.1)")
+        result = install.upgrade(dry_run=True)
+        self.assertFalse(result["changed"])
+        self.assertEqual(result["target_version"], "0.3.0")
+
     def test_a_successful_update_reports_the_engine_restart(self):
         self.write_fake("updated to Kiri 0.3.0, and the engine runs it")
         result = install.upgrade(dry_run=False)
