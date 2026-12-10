@@ -233,7 +233,7 @@ class TestSetupDoesNotRepointTheUsersCommands(unittest.TestCase):
     def write_fake_kiri(self):
         """A `kiri` that links the bin links the way the real setup does."""
 
-        def fake(command, stdout=None, stderr=None, timeout=None):
+        def fake(command, stdin=None, stdout=None, stderr=None, timeout=None):
             for name in ("kiri", "docker"):
                 path = os.path.join(self.bin, name)
                 try:
@@ -273,7 +273,7 @@ class TestSetupDoesNotRepointTheUsersCommands(unittest.TestCase):
         self.make_links()
         original = install.subprocess.run
 
-        def failing(command, stdout=None, stderr=None, timeout=None):
+        def failing(command, stdin=None, stdout=None, stderr=None, timeout=None):
             raise OSError("cannot run it")
 
         install.subprocess.run = failing
