@@ -68,6 +68,10 @@ issue #74's built-in server. Two servers cannot share one key.
 | `kiri_release_status` | Read-only. Reports the installed version and path, the latest release with its notes, artifact URL and SHA-256, and whether an update is available. Changes nothing. |
 | `kiri_install_latest` | Installs the latest Kiri, or updates the one that is installed. Takes `mode` (`auto`, `upgrade`, `install`) and `dry_run`. |
 
+Kiri 0.3.1's updater also checks Kiri Forge, the build engine component.
+An upgrade result carries that state in a separate `forge` object;
+`kiri_install_latest` still updates Kiri itself, not Forge.
+
 `kiri_install_latest` **replaces the app** in `/Applications` (on Linux,
 the installed package). The upgrade
 restarts the engine, which stops the containers that were running. The
@@ -127,7 +131,10 @@ packages instead of `Kiri.app`:
 - **Flavour:** an installed `kiri` or `kiri-lite` is kept. A fresh install
   picks `kiri`, or `kiri-lite` (the engine alone) when the system's glibc
   is older than the full package needs (read from the package's own
-  dependencies: `kiri` 0.2.2 needed glibc 2.39, 0.3.0 needs 2.34).
+  dependencies: `kiri` 0.2.2 needed glibc 2.39, 0.3.2 needs 2.34).
+  Since Kiri 0.3.1, GTK 3 and WebKitGTK are weak dependencies rather than
+  hard requirements; this server's `--no-install-recommends` install is
+  the supported headless path and does not add the window libraries.
 - **Checks:** the package's SHA-256 must match `SHA256SUMS-linux` *and* the
   GitHub release's `SHA256SUMS`, and the package's own name, version and
   architecture must match. Linux packages carry no signature, so the two

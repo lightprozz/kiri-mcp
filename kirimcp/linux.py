@@ -105,7 +105,14 @@ def summary():
 
 def _run(command, timeout, env=None):
     try:
-        return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, env=env)
+        return subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=timeout,
+            env=env,
+        )
     except subprocess.TimeoutExpired:
         raise KiriMcpError("timeout", "{0} did not finish in time".format(command[0]))
     except OSError as e:

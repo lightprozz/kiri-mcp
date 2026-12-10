@@ -70,7 +70,8 @@ TOOLS = [
         "without changing anything. The download is checked before anything is written: on macOS "
         "against the release feed's SHA-256 and Apple's signature and notarization, on Linux "
         "against SHA256SUMS-linux and the GitHub release's SHA256SUMS, then the package's own "
-        "name, version and architecture.",
+        "name, version and architecture. Kiri Forge updates reported by Kiri 0.3.1+ are "
+        "surfaced separately and are not installed.",
         {
             "type": "object",
             "properties": {
