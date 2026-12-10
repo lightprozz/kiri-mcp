@@ -39,6 +39,10 @@ class TestSums(unittest.TestCase):
         self.assertIn(("rpm", "kiri-lite", "0.2.2", "aarch64", "kiri-lite-0.2.2-1.aarch64.rpm"), found)
         self.assertFalse([p for p in found if p[4].endswith(".dmg")])
 
+    def test_apt_stays_on_the_headless_install_path(self):
+        command = linux.install_command("deb", "kiri.deb")
+        self.assertIn("--no-install-recommends", command)
+
 
 @unittest.skipUnless(linux.is_linux() and shutil.which("dpkg-deb"), "needs Linux with dpkg-deb")
 class TestAgainstALocalServer(unittest.TestCase):

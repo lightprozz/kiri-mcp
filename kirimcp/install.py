@@ -40,6 +40,7 @@ def _run(command, timeout):
     try:
         return subprocess.run(
             command,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=timeout,
@@ -48,6 +49,36 @@ def _run(command, timeout):
         raise KiriMcpError("timeout", "{0} did not finish in time".format(command[0]))
     except OSError as e:
         raise KiriMcpError("install_failed", "cannot run {0}: {1}".format(command[0], e))
+
+
+def forge_status(text):
+    """The Forge update state in Kiri 0.3.1+'s updater output, or None.
+
+    `kiri update` now checks Kiri Forge beside Kiri itself. Forge is a
+    separate component with its own update command, so it is reported
+    rather than folded into Kiri's `target_version` or `changed`.
+    """
+    available = re.search(
+        r"^Forge \(kiri-forge\) ([0-9][^\s]*) is available \((?:installed: ([^)\s]+)|not installed)\)",
+        text,
+        re.M,
+    )
+    if available:
+        return {"version": available.group(1), "installed": available.group(2), "update_available": True}
+    needs_yes = re.search(
+        r"Forge \(kiri-forge\) ([0-9][^\s]*) is available; pass `--yes` to install without a prompt",
+        text,
+    )
+    if needs_yes:
+        return {"version": needs_yes.group(1), "installed": None, "update_available": True}
+    current = re.search(
+        r"^Forge \(kiri-forge\) ([0-9][^\s]*) is (?:up to date|already up to date)\s*$",
+        text,
+        re.M,
+    )
+    if current:
+        return {"version": current.group(1), "installed": current.group(1), "update_available": False}
+    return None
 
 
 def upgrade(dry_run=False):
@@ -74,7 +105,15 @@ def upgrade(dry_run=False):
     stdout = out.stdout.decode("utf-8", "replace")
     stderr = out.stderr.decode("utf-8", "replace")
 
-    if out.returncode != 0:
+    forge = forge_status(stdout + "\n" + stderr)
+    up_to_date_line = re.search(r"^Kiri ([0-9][^\s]*) is up to date\s*$", stdout, re.M)
+    forge_needs_yes = re.search(
+        r"Forge \(kiri-forge\) [0-9][^\s]* is available; pass `--yes` to install without a prompt",
+        stderr,
+    )
+    forge_only_failure = bool(out.returncode != 0 and up_to_date_line and forge_needs_yes)
+
+    if out.returncode != 0 and not forge_only_failure:
         detail = stderr.strip() or stdout.strip() or "kiri update failed"
         raise KiriMcpError("install_failed", detail)
 
@@ -110,6 +149,11 @@ def upgrade(dry_run=False):
     notes = []
     if cut:
         notes.append("The updater's output was cut at {0} characters.".format(releases.NOTES_LIMIT))
+    if forge_only_failure:
+        notes.append(
+            "Forge (kiri-forge) {0} is available, but `kiri update` does not install it without confirmation; "
+            "Kiri itself is up to date and Forge was left unchanged.".format(forge["version"])
+        )
 
     result = {
         "action": "upgrade",
@@ -125,6 +169,8 @@ def upgrade(dry_run=False):
         "notes": notes,
         "output": output,
     }
+    if forge:
+        result["forge"] = forge
     return result
 
 
@@ -193,7 +239,13 @@ def run_setup(app):
     saved_links = _save_bin_links()
     canonical = _is_canonical_app_dir(os.path.dirname(app))
     try:
-        out = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=300)
+        out = subprocess.run(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=300,
+        )
     except subprocess.TimeoutExpired:
         _restore_bin_links(saved_links, force=not canonical)
         return {"ok": False, "output": "kiri setup did not finish in time"}

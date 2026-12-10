@@ -15,6 +15,7 @@ import tarfile
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -318,11 +319,12 @@ class TestUpgrade(unittest.TestCase):
         os.environ.update(self.old_env)
         shutil.rmtree(self.dir, ignore_errors=True)
 
-    def write_fake(self, output, exit_code=0):
+    def write_fake(self, output, exit_code=0, error=""):
         """A `kiri` that prints `output` and exits with `exit_code`."""
+        err = "cat >&2 <<'EOF'\n{0}\nEOF\n".format(error) if error else ""
         with open(self.fake, "w") as f:
             f.write(
-                "#!/bin/sh\ncat <<'EOF'\n{0}\nEOF\nexit {1}\n".format(output, exit_code)
+                "#!/bin/sh\ncat <<'EOF'\n{0}\nEOF\n{1}exit {2}\n".format(output, err, exit_code)
             )
         os.chmod(self.fake, 0o755)
         os.environ["KIRI_BIN"] = self.fake
@@ -353,6 +355,30 @@ class TestUpgrade(unittest.TestCase):
         self.assertTrue(result["engine_restarted"])
         self.assertTrue(any("engine restarted" in s for s in result["side_effects"]))
 
+    def test_a_forge_update_is_reported_separately(self):
+        self.write_fake(
+            "Kiri 0.3.2 is up to date\n"
+            "Forge (kiri-forge) 0.1.4 is available (installed: 0.1.1). Run `kiri update --forge` to install it."
+        )
+        result = install.upgrade(dry_run=True)
+        self.assertEqual(result["target_version"], "0.3.2")
+        self.assertEqual(
+            result["forge"],
+            {"version": "0.1.4", "installed": "0.1.1", "update_available": True},
+        )
+
+    def test_an_up_to_date_kiri_does_not_fail_when_forge_needs_confirmation(self):
+        self.write_fake(
+            "Kiri 0.3.2 is up to date",
+            exit_code=1,
+            error="kiri: Forge (kiri-forge) 0.1.4 is available; pass `--yes` to install without a prompt",
+        )
+        result = install.upgrade(dry_run=False)
+        self.assertFalse(result["changed"])
+        self.assertEqual(result["target_version"], "0.3.2")
+        self.assertTrue(result["forge"]["update_available"])
+        self.assertTrue(any("Forge was left unchanged" in note for note in result["notes"]))
+
     def test_a_failure_surfaces_the_stderr(self):
         self.write_fake("kiri update: something went wrong", exit_code=1)
         with self.assertRaises(KiriMcpError) as caught:
@@ -365,6 +391,38 @@ class TestUpgrade(unittest.TestCase):
         with self.assertRaises(KiriMcpError) as caught:
             install.upgrade(dry_run=False)
         self.assertEqual(caught.exception.code, "kiri_not_found")
+
+
+class TestForgeStatus(unittest.TestCase):
+    """The Forge lines Kiri 0.3.1+ adds to `kiri update`'s output."""
+
+    def test_an_available_forge_update(self):
+        status = install.forge_status(
+            "Forge (kiri-forge) 0.1.4 is available (installed: 0.1.1). Run `kiri update --forge` to install it."
+        )
+        self.assertEqual(status, {"version": "0.1.4", "installed": "0.1.1", "update_available": True})
+
+    def test_a_forge_update_that_is_not_installed(self):
+        status = install.forge_status(
+            "Forge (kiri-forge) 0.1.4 is available (not installed). Run `kiri update --forge` to install it."
+        )
+        self.assertEqual(status, {"version": "0.1.4", "installed": None, "update_available": True})
+
+    def test_an_up_to_date_forge(self):
+        status = install.forge_status("Forge (kiri-forge) 0.1.4 is up to date")
+        self.assertEqual(status, {"version": "0.1.4", "installed": "0.1.4", "update_available": False})
+
+    def test_the_noninteractive_forge_error(self):
+        status = install.forge_status(
+            "kiri: Forge (kiri-forge) 0.1.4 is available; pass `--yes` to install without a prompt"
+        )
+        self.assertEqual(status, {"version": "0.1.4", "installed": None, "update_available": True})
+
+    def test_children_cannot_read_the_mcp_stdio_stream(self):
+        finished = type("Out", (), {"returncode": 0, "stdout": b"", "stderr": b""})()
+        with mock.patch.object(install.subprocess, "run", return_value=finished) as run:
+            install._run(["kiri"], 1)
+        self.assertEqual(run.call_args[1]["stdin"], install.subprocess.DEVNULL)
 
 
 class TestFeedFetch(unittest.TestCase):
