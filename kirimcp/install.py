@@ -70,7 +70,9 @@ def forge_status(text):
         text,
     )
     if needs_yes:
-        return {"version": needs_yes.group(1), "installed": None, "update_available": True}
+        # The confirmation error does not say which Forge is installed;
+        # omit `installed` rather than reporting None, which means "not installed".
+        return {"version": needs_yes.group(1), "update_available": True}
     current = re.search(
         r"^Forge \(kiri-forge\) ([0-9][^\s]*) is (?:up to date|already up to date)\s*$",
         text,

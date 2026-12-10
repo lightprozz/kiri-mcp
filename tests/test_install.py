@@ -416,7 +416,7 @@ class TestForgeStatus(unittest.TestCase):
         status = install.forge_status(
             "kiri: Forge (kiri-forge) 0.1.4 is available; pass `--yes` to install without a prompt"
         )
-        self.assertEqual(status, {"version": "0.1.4", "installed": None, "update_available": True})
+        self.assertEqual(status, {"version": "0.1.4", "update_available": True})
 
     def test_children_cannot_read_the_mcp_stdio_stream(self):
         finished = type("Out", (), {"returncode": 0, "stdout": b"", "stderr": b""})()
